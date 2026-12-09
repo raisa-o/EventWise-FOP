@@ -7,146 +7,265 @@ import service.EventManager;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
-/** Feature 4: Budget Summary dashboard. Every number and status comes from the backend.
- *  (Preview version: money values count up, the bar eases to its value, cards glow on hover.) */
+/**
+ * Financial Overview view: 5 KPI summary cards and Expense Category Breakdown with animated progress bars.
+ */
 public class SummaryPanel extends JPanel {
     private final MainFrame frame;
     private final EventManager manager;
-    private final JLabel titleLabel = Theme.label(" ", Theme.HEADING, Theme.TEXT);
-    private final FX.CountUpLabel allocated = new FX.CountUpLabel(Theme.BIG, Theme.TEXT, Theme.TEXT);
-    private final FX.CountUpLabel income = new FX.CountUpLabel(Theme.BIG, Theme.GREEN, Theme.GREEN);
-    private final FX.CountUpLabel expenses = new FX.CountUpLabel(Theme.BIG, Theme.RED, Theme.RED);
-    private final FX.CountUpLabel remaining = new FX.CountUpLabel(Theme.BIG, Theme.GREEN, Theme.RED);
-    private final FX.AnimatedBar bar = new FX.AnimatedBar();
-    private final FX.StatusChip statusChip = new FX.StatusChip();
-    private final JPanel cards = new JPanel(new GridLayout(1, 4, 12, 0));
-    private final DefaultTableModel model = new DefaultTableModel(
-            new String[]{"Expense Category", "Spent", "Suggested Limit", "Limit Used", "Status"}, 0) {
-        @Override public boolean isCellEditable(int r, int c) { return false; }
+
+    private final JComboBox<ScopeChoice> scopeCombo = new JComboBox<>();
+    private boolean updatingScope = false;
+
+    private final FX.CountUpLabel allocatedVal = new FX.CountUpLabel(Theme.BIG, Theme.TEXT, Theme.TEXT);
+    private final FX.CountUpLabel incomeVal = new FX.CountUpLabel(Theme.BIG, Theme.GREEN, Theme.GREEN);
+    private final FX.CountUpLabel availableVal = new FX.CountUpLabel(Theme.BIG, Theme.PRIMARY, Theme.PRIMARY);
+    private final FX.CountUpLabel expensesVal = new FX.CountUpLabel(Theme.BIG, Theme.RED, Theme.RED);
+    private final FX.CountUpLabel remainingVal = new FX.CountUpLabel(Theme.BIG, Theme.TEXT, Theme.RED);
+
+    private final JLabel breakdownSub = Theme.label("Distribution of RM 0.00 total spending", Theme.SMALL, Theme.MUTED);
+    private final JPanel breakdownList = new JPanel();
+    private final List<FX.AnimatedBar> animatedBars = new ArrayList<>();
+
+    private static final Color[] BAR_COLORS = {
+            Theme.PRIMARY, Theme.BLUE, Theme.PURPLE, Theme.AMBER, Theme.GREEN, Theme.RED, Theme.DARK
     };
-    private final JTable table = new JTable(model);
 
     public SummaryPanel(MainFrame frame, EventManager manager) {
         this.frame = frame;
         this.manager = manager;
-        setLayout(new BorderLayout(0, 14));
+
+        setLayout(new BorderLayout(0, 18));
         setBackground(Theme.BG);
-        setBorder(new EmptyBorder(16, 16, 16, 16));
+        setBorder(new EmptyBorder(22, 24, 22, 24));
 
-        JPanel top = new JPanel(new BorderLayout(0, 12));
-        top.setOpaque(false);
+        // ---- Top Header & Scope Selector ----
+        JPanel topBar = new JPanel(new BorderLayout(12, 0));
+        topBar.setOpaque(false);
+        JPanel titles = new JPanel();
+        titles.setOpaque(false);
+        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
+        titles.add(Theme.label("Financial Overview", Theme.HERO, Theme.TEXT));
+        titles.add(Box.createVerticalStrut(3));
+        titles.add(Theme.label("Summary of allocated budgets, income inflows, and category expense distribution.",
+                Theme.BODY, Theme.MUTED));
+        topBar.add(titles, BorderLayout.CENTER);
 
-        JPanel titleRow = new JPanel(new BorderLayout());
-        titleRow.setOpaque(false);
-        titleRow.add(titleLabel, BorderLayout.WEST);
-        titleRow.add(statusChip, BorderLayout.EAST);
-        top.add(titleRow, BorderLayout.NORTH);
-
-        cards.setOpaque(false);
-        cards.add(statCard("Allocated Budget", allocated));
-        cards.add(statCard("Total Income", income));
-        cards.add(statCard("Total Expenses", expenses));
-        cards.add(statCard("Remaining Funds", remaining));
-        top.add(cards, BorderLayout.CENTER);
-
-        top.add(bar, BorderLayout.SOUTH);
-        add(top, BorderLayout.NORTH);
-
-        Theme.styleTable(table);
-        Theme.align(table, 0, SwingConstants.LEFT);
-        Theme.rightAlign(table, 1);
-        Theme.rightAlign(table, 2);
-        Theme.rightAlign(table, 3);
-        table.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(JTable t, Object v, boolean sel,
-                                                           boolean focus, int r, int c) {
-                super.getTableCellRendererComponent(t, v, sel, focus, r, c);
-                String s = String.valueOf(v);
-                setFont(Theme.BOLD);
-                setHorizontalAlignment(SwingConstants.CENTER);
-                setBorder(new EmptyBorder(0, 8, 0, 8));
-                setForeground(s.equals("Over limit") ? Theme.RED : (s.equals("Near limit") ? Theme.AMBER : Theme.GREEN));
-                return this;
-            }
+        Theme.styleCombo(scopeCombo);
+        scopeCombo.setPreferredSize(new Dimension(240, 38));
+        scopeCombo.addActionListener(e -> {
+            if (!updatingScope) updateView();
         });
-        table.getColumnModel().getColumn(4).setHeaderRenderer(Theme.headerRenderer(SwingConstants.CENTER));
-        add(Theme.roundTable(table), BorderLayout.CENTER);
-        add(Theme.label("Suggested limit = category benchmark % x (allocated budget + income).",
-                new Font("SansSerif", Font.PLAIN, 12), Theme.MUTED), BorderLayout.SOUTH);
+        JPanel scopeWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        scopeWrap.setOpaque(false);
+        scopeWrap.add(Theme.label("Scope:", Theme.SMALL_BOLD, Theme.MUTED));
+        scopeWrap.add(scopeCombo);
+        topBar.add(scopeWrap, BorderLayout.EAST);
+
+        // ---- 5 KPI Cards ----
+        JPanel kpiGrid = new JPanel(new GridLayout(1, 5, 12, 0));
+        kpiGrid.setOpaque(false);
+        kpiGrid.add(kpiCard("Allocated Budget", allocatedVal, "Base committee grant"));
+        kpiGrid.add(kpiCard("Total Income", incomeVal, "Tickets & sponsors"));
+        kpiGrid.add(kpiCard("Total Available Funds", availableVal, "Allocated + Income"));
+        kpiGrid.add(kpiCard("Total Expenses", expensesVal, "Recorded outflows"));
+        kpiGrid.add(kpiCard("Remaining Balance", remainingVal, "Net unspent funds"));
+
+        JPanel northWrap = new JPanel(new BorderLayout(0, 16));
+        northWrap.setOpaque(false);
+        northWrap.add(topBar, BorderLayout.NORTH);
+        northWrap.add(kpiGrid, BorderLayout.CENTER);
+        add(northWrap, BorderLayout.NORTH);
+
+        // ---- Expense Category Breakdown Card ----
+        JPanel breakdownCard = Theme.card();
+        breakdownCard.setLayout(new BorderLayout(0, 16));
+
+        JPanel bHeader = new JPanel();
+        bHeader.setOpaque(false);
+        bHeader.setLayout(new BoxLayout(bHeader, BoxLayout.Y_AXIS));
+        bHeader.add(Theme.label("Expense Category Breakdown", Theme.HEADING, Theme.TEXT));
+        bHeader.add(Box.createVerticalStrut(3));
+        bHeader.add(breakdownSub);
+        breakdownCard.add(bHeader, BorderLayout.NORTH);
+
+        breakdownList.setOpaque(false);
+        breakdownList.setLayout(new BoxLayout(breakdownList, BoxLayout.Y_AXIS));
+        JPanel holder = new JPanel(new BorderLayout());
+        holder.setOpaque(false);
+        holder.add(breakdownList, BorderLayout.NORTH);
+        breakdownCard.add(Theme.scrollPane(holder), BorderLayout.CENTER);
+
+        add(breakdownCard, BorderLayout.CENTER);
     }
 
-    private JPanel statCard(String caption, JComponent value) {
+    private JPanel kpiCard(String title, JLabel value, String sub) {
         JPanel c = Theme.card();
         c.setLayout(new BoxLayout(c, BoxLayout.Y_AXIS));
-        c.add(Theme.label(caption, Theme.BODY, Theme.MUTED));
-        c.add(Box.createVerticalStrut(6));
+        c.add(Theme.label(title, Theme.SMALL, Theme.MUTED));
+        c.add(Box.createVerticalStrut(8));
         c.add(value);
+        c.add(Box.createVerticalStrut(6));
+        c.add(Theme.label(sub, Theme.CAPTION, Theme.SUBTLE));
         FX.hoverGlow(c);
         return c;
     }
 
     public void refresh() {
-        model.setRowCount(0);
-        int id = frame.getSelectedEventId();
-        if (id < 0) {
-            titleLabel.setText("No event selected. Create one in the Events tab.");
-            statusChip.setStatus(" ", Theme.BG);
-            allocated.setTarget(0); income.setTarget(0); expenses.setTarget(0); remaining.setTarget(0);
-            bar.setTarget(0, Theme.GREEN);
-            return;
+        updatingScope = true;
+        ScopeChoice prev = (ScopeChoice) scopeCombo.getSelectedItem();
+        int prevId = prev != null ? prev.eventId : -1;
+
+        scopeCombo.removeAllItems();
+        ScopeChoice all = new ScopeChoice(-1, "All Events (Combined)");
+        scopeCombo.addItem(all);
+        scopeCombo.setSelectedItem(all);
+        for (Event ev : manager.getEvents()) {
+            ScopeChoice sc = new ScopeChoice(ev.getEventId(), Theme.eventCode(ev.getEventId()) + " · " + ev.getName());
+            scopeCombo.addItem(sc);
+            if (ev.getEventId() == prevId) scopeCombo.setSelectedItem(sc);
         }
-        try {
-            Event ev = manager.findEvent(id);
-            double rem = manager.getRemainingFunds(id);
-            double ratio = manager.getBudgetUsedRatio(id);
-            String status = manager.getBudgetStatus(id);
+        updatingScope = false;
+        updateView();
+    }
 
-            titleLabel.setText(ev.getName() + "  |  " + ev.getEventDate());
-            allocated.setTarget(ev.getAllocatedBudget());
-            income.setTarget(manager.getTotalIncome(id));
-            expenses.setTarget(manager.getTotalExpenses(id));
-            remaining.setTarget(rem);
+    private void updateView() {
+        ScopeChoice sc = (ScopeChoice) scopeCombo.getSelectedItem();
+        int targetId = sc != null ? sc.eventId : -1;
 
-            Color c = status.equals("OK") ? Theme.GREEN
-                    : (status.equals("WARNING") ? Theme.AMBER : Theme.RED);
-            statusChip.setStatus(status.equals("OK") ? "ON TRACK"
-                    : (status.equals("WARNING") ? "WARNING" : (status.equals("CRITICAL") ? "CRITICAL" : "OVER BUDGET")), c);
+        Event[] events = manager.getEvents();
+        double allocated = 0, income = 0, available = 0, expenses = 0, remaining = 0;
 
-            bar.setTarget((int) Math.min(100, Math.round(ratio * 100)), c);
+        Category[] cats = manager.getCategories("EXPENSE");
+        double[] catSpent = new double[cats.length];
 
-            Category[] cats = manager.getCategories("EXPENSE");
+        for (Event ev : events) {
+            int eid = ev.getEventId();
+            if (targetId >= 0 && eid != targetId) continue;
+            allocated += ev.getAllocatedBudget();
+            income += manager.getTotalIncome(eid);
+            expenses += manager.getTotalExpenses(eid);
+            try {
+                available += manager.getAvailableFunds(eid);
+                remaining += manager.getRemainingFunds(eid);
+            } catch (EventNotFoundException ignored) {}
             for (int i = 0; i < cats.length; i++) {
-                String name = cats[i].getName();
-                String cs = manager.getCategoryStatus(id, name);
-                model.addRow(new Object[]{name,
-                        Theme.money(manager.getSpentInCategory(id, name)),
-                        Theme.money(manager.getCategoryLimit(id, name)),
-                        Math.round(manager.getCategoryUsedPercent(id, name)) + "%",
-                        cs.equals("OVER") ? "Over limit" : (cs.equals("NEAR") ? "Near limit" : "OK")});
+                catSpent[i] += manager.getSpentInCategory(eid, cats[i].getName());
             }
-        } catch (EventNotFoundException ex) {
-            Theme.showError(this, ex);
+        }
+
+        allocatedVal.setTarget(allocated);
+        incomeVal.setTarget(income);
+        availableVal.setTarget(available);
+        expensesVal.setTarget(expenses);
+        remainingVal.setTarget(remaining);
+
+        breakdownSub.setText("Distribution of " + Theme.money(expenses) + " total spending"
+                + (targetId >= 0 ? " (with category benchmark limits)" : ""));
+
+        List<CatRow> rows = new ArrayList<>();
+        for (int i = 0; i < cats.length; i++) {
+            rows.add(new CatRow(cats[i].getName(), catSpent[i], cats[i].getBenchmarkPercent()));
+        }
+        rows.sort(Comparator.comparingDouble((CatRow r) -> r.spent).reversed());
+
+        breakdownList.removeAll();
+        animatedBars.clear();
+
+        if (expenses <= 0 && rows.isEmpty()) {
+            breakdownList.add(Theme.label("No expense categories configured.", Theme.BODY, Theme.MUTED));
+        } else {
+            int colorIdx = 0;
+            for (CatRow r : rows) {
+                double sharePct = expenses > 0 ? (r.spent / expenses) * 100.0 : 0.0;
+                Color barColor = BAR_COLORS[colorIdx % BAR_COLORS.length];
+                colorIdx++;
+
+                String extraStatus = null;
+                Color extraColor = Theme.GREEN;
+                if (targetId >= 0) {
+                    try {
+                        double limit = manager.getCategoryLimit(targetId, r.name);
+                        String cs = manager.getCategoryStatus(targetId, r.name);
+                        extraStatus = String.format("Limit: %s · %s", Theme.money(limit),
+                                cs.equals("OVER") ? "Over limit" : (cs.equals("NEAR") ? "Near limit" : "OK"));
+                        extraColor = cs.equals("OVER") ? Theme.RED : (cs.equals("NEAR") ? Theme.AMBER : Theme.GREEN);
+                    } catch (EventNotFoundException ignored) {}
+                }
+
+                breakdownList.add(categoryBarRow(r.name, r.spent, sharePct, barColor, extraStatus, extraColor));
+                breakdownList.add(Box.createVerticalStrut(14));
+            }
+        }
+        breakdownList.revalidate();
+        breakdownList.repaint();
+    }
+
+    private JPanel categoryBarRow(String name, double spent, double sharePct, Color barColor,
+                                  String extraStatus, Color extraColor) {
+        JPanel row = new JPanel(new BorderLayout(0, 6));
+        row.setOpaque(false);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
+
+        JPanel top = new JPanel(new BorderLayout(8, 0));
+        top.setOpaque(false);
+
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        left.setOpaque(false);
+        left.add(Theme.label(name, Theme.SMALL_BOLD, Theme.TEXT));
+        if (extraStatus != null) {
+            left.add(Theme.label(extraStatus, Theme.CAPTION, extraColor));
+        }
+
+        JLabel right = Theme.label(String.format("%s (%.1f%%)", Theme.money(spent), sharePct),
+                Theme.SMALL_BOLD, Theme.TEXT);
+        top.add(left, BorderLayout.WEST);
+        top.add(right, BorderLayout.EAST);
+
+        FX.AnimatedBar bar = new FX.AnimatedBar();
+        bar.setPreferredSize(new Dimension(100, 10));
+        bar.setTarget(sharePct, barColor);
+        animatedBars.add(bar);
+
+        row.add(top, BorderLayout.NORTH);
+        row.add(bar, BorderLayout.CENTER);
+        return row;
+    }
+
+    public void replay() {
+        allocatedVal.replay();
+        incomeVal.replay();
+        availableVal.replay();
+        expensesVal.replay();
+        remainingVal.replay();
+        for (FX.AnimatedBar bar : animatedBars) {
+            bar.replay();
         }
     }
 
-    /** Replays the count-up numbers, the progress bar and the card entrance (on tab switch). */
-    public void replay() {
-        allocated.replay();
-        income.replay();
-        expenses.replay();
-        remaining.replay();
-        bar.replay();
-        for (int i = 0; i < cards.getComponentCount(); i++) {
-            Component c = cards.getComponent(i);
-            int delay = i * 70;   // staggered entrance, left to right
-            Timer t = new Timer(delay, e -> FX.slideUpIn((JComponent) c));
-            t.setRepeats(false);
-            t.start();
+    private static final class ScopeChoice {
+        final int eventId;
+        final String label;
+        ScopeChoice(int eventId, String label) {
+            this.eventId = eventId;
+            this.label = label;
+        }
+        @Override public String toString() { return label; }
+    }
+
+    private static final class CatRow {
+        final String name;
+        final double spent;
+        final double benchmark;
+        CatRow(String name, double spent, double benchmark) {
+            this.name = name;
+            this.spent = spent;
+            this.benchmark = benchmark;
         }
     }
 }

@@ -1,41 +1,68 @@
 package gui;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
 /**
- * A flat, rounded button that looks the same on every look-and-feel.
- * (Preview2: pastel gradient fill, fully rounded "pill" ends, springy press.)
+ * Clean, rounded SaaS-style button with smooth hover/press feedback and optional icon.
  */
 public class FlatButton extends JButton {
-    private final Color base;
+    private final Color fillColor;
+    private final Color hoverColor;
+    private final Color borderColor;
+    private final int radius;
     private float hover = 0f, press = 0f;
     private Timer t;
 
     public FlatButton(String text, Color base) {
+        this(text, base, FX.lerp(base, Color.WHITE, 0.14f), Color.WHITE, null, 10);
+    }
+
+    public FlatButton(String text, Color fillColor, Color hoverColor, Color textColor, Color borderColor, int radius) {
         super(text);
-        this.base = base;
-        setForeground(Color.WHITE);
-        setFont(Theme.BOLD);
+        this.fillColor = fillColor;
+        this.hoverColor = hoverColor;
+        this.borderColor = borderColor;
+        this.radius = radius;
+        setForeground(textColor);
+        setFont(Theme.SMALL_BOLD);
         setFocusPainted(false);
         setBorderPainted(false);
         setContentAreaFilled(false);
         setOpaque(false);
         setRolloverEnabled(true);
+        setIconTextGap(8);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        setBorder(BorderFactory.createEmptyBorder(8, 20, 10, 20));
+        setBorder(new EmptyBorder(9, 16, 9, 16));
         getModel().addChangeListener(e -> ensureTimer());
     }
 
+    public static FlatButton primary(String text) {
+        return new FlatButton(text, Theme.PRIMARY, Theme.PRIMARY_DARK, Color.WHITE, null, 10);
+    }
+
+    public static FlatButton accent(String text) {
+        return new FlatButton(text, Theme.PRIMARY, Theme.PRIMARY_DARK, Color.WHITE, null, 10);
+    }
+
+    public static FlatButton soft(String text, Color fg, Color bg) {
+        return new FlatButton(text, bg, FX.lerp(bg, fg, 0.09f), fg, null, 10);
+    }
+
+    public static FlatButton outline(String text) {
+        return new FlatButton(text, Color.WHITE, Theme.BG, Theme.TEXT, Theme.BORDER_STRONG, 10);
+    }
+
     private void ensureTimer() {
-        if (t == null) t = new Timer(12, e -> step());
+        if (t == null) t = new Timer(14, e -> step());
         if (!t.isRunning()) t.start();
     }
 
     private void step() {
         float hT = getModel().isRollover() ? 1f : 0f;
         float pT = getModel().isPressed() ? 1f : 0f;
-        hover = FX.approach(hover, hT, 0.18f);
+        hover = FX.approach(hover, hT, 0.22f);
         press = FX.approach(press, pT, 0.35f);
         if (hover == hT && press == pT) t.stop();
         repaint();
@@ -46,27 +73,28 @@ public class FlatButton extends JButton {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         int w = getWidth(), h = getHeight();
-        int dy = Math.round(3 * press);
+        int dy = Math.round(1.5f * press);
         if (isEnabled()) {
-            // soft pastel shadow that shrinks while pressed
-            g2.setColor(new Color(0x9A, 0x94, 0xB8, Math.round(60 * (1 - press))));
-            g2.fillRoundRect(2, dy + 4, w - 4, h, h / 2, h / 2);
-            // pill-shaped gradient fill: base -> lighter top, brightens on hover
-            Color light = FX.lerp(base, Color.WHITE, 0.25f);
-            Color hoverFill = FX.lerp(light, Color.WHITE, 0.35f * hover);
-            GradientPaint gp = new GradientPaint(0, dy, hoverFill, 0, dy + h, FX.lerp(hoverFill, light, 0.5f));
-            g2.setPaint(gp);
-            g2.fillRoundRect(0, dy, w, h - 1, h / 2, h / 2);
+            Color bg = FX.lerp(fillColor, hoverColor, hover);
+            if (press > 0.05f) bg = FX.lerp(bg, Color.BLACK, 0.06f * press);
+            g2.setColor(bg);
+            g2.fillRoundRect(0, dy, w - 1, h - 2, radius, radius);
+            if (borderColor != null) {
+                g2.setColor(borderColor);
+                g2.drawRoundRect(0, dy, w - 1, h - 2, radius, radius);
+            }
         } else {
-            // disabled: flat faded pill, no shadow
-            g2.setColor(new Color(0xD8, 0xD4, 0xE8));
-            g2.fillRoundRect(0, 0, w, h - 1, h / 2, h / 2);
+            g2.setColor(Theme.SURFACE);
+            g2.fillRoundRect(0, 0, w - 1, h - 2, radius, radius);
+            g2.setColor(Theme.BORDER);
+            g2.drawRoundRect(0, 0, w - 1, h - 2, radius, radius);
         }
         g2.dispose();
+
         Graphics2D gt = (Graphics2D) g.create();
         gt.translate(0, isEnabled() ? dy : 0);
         Color oldFg = getForeground();
-        if (!isEnabled()) setForeground(new Color(0x8B, 0x87, 0xA3));
+        if (!isEnabled()) setForeground(Theme.SUBTLE);
         super.paintComponent(gt);
         if (!isEnabled()) setForeground(oldFg);
         gt.dispose();
