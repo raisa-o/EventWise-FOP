@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * Financial Overview view: 5 KPI summary cards and Expense Category Breakdown with animated progress bars.
  */
-public class SummaryPanel extends JPanel {
+public class SummaryPanel extends GradientPanel {
     private final MainFrame frame;
     private final EventManager manager;
 
@@ -29,6 +29,7 @@ public class SummaryPanel extends JPanel {
     private final FX.CountUpLabel remainingVal = new FX.CountUpLabel(Theme.BIG, Theme.TEXT, Theme.RED);
 
     private final JLabel breakdownSub = Theme.label("Distribution of RM 0.00 total spending", Theme.SMALL, Theme.MUTED);
+    private final JLabel statusPillLabel = Theme.statusPill("OK");
     private final JPanel breakdownList = new JPanel();
     private final List<FX.AnimatedBar> animatedBars = new ArrayList<>();
 
@@ -41,7 +42,6 @@ public class SummaryPanel extends JPanel {
         this.manager = manager;
 
         setLayout(new BorderLayout(0, 18));
-        setBackground(Theme.BG);
         setBorder(new EmptyBorder(22, 24, 22, 24));
 
         // ---- Top Header & Scope Selector ----
@@ -65,6 +65,7 @@ public class SummaryPanel extends JPanel {
         scopeWrap.setOpaque(false);
         scopeWrap.add(Theme.label("Scope:", Theme.SMALL_BOLD, Theme.MUTED));
         scopeWrap.add(scopeCombo);
+        scopeWrap.add(statusPillLabel);
         topBar.add(scopeWrap, BorderLayout.EAST);
 
         // ---- 5 KPI Cards ----
@@ -165,6 +166,22 @@ public class SummaryPanel extends JPanel {
         expensesVal.setTarget(expenses);
         remainingVal.setTarget(remaining);
 
+        String overall = "OK";
+        if (targetId >= 0) {
+            try {
+                overall = manager.getBudgetStatus(targetId);
+            } catch (EventNotFoundException ignored) {}
+        } else {
+            // Combined scope: worst status across all events
+            for (Event ev : events) {
+                try {
+                    String s = manager.getBudgetStatus(ev.getEventId());
+                    if (EventManager.statusSeverity(s) > EventManager.statusSeverity(overall)) overall = s;
+                } catch (EventNotFoundException ignored) {}
+            }
+        }
+        replaceStatusPill(overall);
+
         breakdownSub.setText("Distribution of " + Theme.money(expenses) + " total spending"
                 + (targetId >= 0 ? " (with category benchmark limits)" : ""));
 
@@ -192,8 +209,7 @@ public class SummaryPanel extends JPanel {
                     try {
                         double limit = manager.getCategoryLimit(targetId, r.name);
                         String cs = manager.getCategoryStatus(targetId, r.name);
-                        extraStatus = String.format("Limit: %s · %s", Theme.money(limit),
-                                cs.equals("OVER") ? "Over limit" : (cs.equals("NEAR") ? "Near limit" : "OK"));
+                        extraStatus = String.format("Limit: %s · %s", Theme.money(limit), cs);
                         extraColor = cs.equals("OVER") ? Theme.RED : (cs.equals("NEAR") ? Theme.AMBER : Theme.GREEN);
                     } catch (EventNotFoundException ignored) {}
                 }
@@ -237,8 +253,19 @@ public class SummaryPanel extends JPanel {
         return row;
     }
 
-    public void replay() {
-        allocatedVal.replay();
+    private void replaceStatusPill(String status) {
+        statusPillLabel.setText(status);
+        Color fg, bg;
+        switch (status) {
+            case "OVER": case "CRITICAL": fg = Theme.RED;  bg = Theme.RED_SOFT;  break;
+            case "WARNING": case "NEAR":  fg = Theme.AMBER; bg = Theme.AMBER_SOFT; break;
+            default:                       fg = Theme.GREEN; bg = Theme.GREEN_SOFT;
+        }
+        statusPillLabel.setForeground(fg);
+        statusPillLabel.setBackground(bg);
+    }
+
+    public void replay() {        allocatedVal.replay();
         incomeVal.replay();
         availableVal.replay();
         expensesVal.replay();

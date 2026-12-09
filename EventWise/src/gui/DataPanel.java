@@ -20,7 +20,7 @@ import java.nio.file.Files;
  * Data Management view: inspect real .txt storage files, verify integrity through FileHandler,
  * and export formatted summary snapshots.
  */
-public class DataPanel extends JPanel {
+public class DataPanel extends GradientPanel {
     private final EventManager manager;
     private final String dataPath;
 
@@ -40,7 +40,6 @@ public class DataPanel extends JPanel {
         this.dataPath = dataPath;
 
         setLayout(new BorderLayout(0, 18));
-        setBackground(Theme.BG);
         setBorder(new EmptyBorder(22, 24, 22, 24));
 
         // ---- Header ----

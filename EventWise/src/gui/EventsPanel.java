@@ -20,7 +20,7 @@ import java.util.List;
  * My Events view: searchable & filterable 2-column grid of Event Cards on the left,
  * and live Event Financial Summary inspector on the right.
  */
-public class EventsPanel extends JPanel {
+public class EventsPanel extends GradientPanel {
     private final MainFrame frame;
     private final EventManager manager;
 
@@ -63,7 +63,6 @@ public class EventsPanel extends JPanel {
         this.manager = manager;
 
         setLayout(new BorderLayout(0, 16));
-        setBackground(Theme.BG);
         setBorder(new EmptyBorder(20, 24, 20, 24));
 
         // ---- Top Search + Status Filter + Create Button ----
@@ -347,20 +346,14 @@ public class EventsPanel extends JPanel {
 
     private String badgeLabelFor(int eventId) {
         try {
-            String s = manager.getBudgetStatus(eventId);
-            if (s.equals("OVER")) return "Over Allocated";
-            if (s.equals("CRITICAL") || s.equals("WARNING")) return "Near Limit";
-            return "Healthy";
+            return manager.getBudgetStatus(eventId);
         } catch (EventNotFoundException ex) {
-            return "Healthy";
+            return "OK";
         }
     }
 
     private JLabel statusPillFor(int eventId) {
-        String label = badgeLabelFor(eventId);
-        if (label.equals("Over Allocated")) return Theme.pill(label, Theme.RED, Theme.RED_SOFT);
-        if (label.equals("Near Limit")) return Theme.pill(label, Theme.AMBER, Theme.AMBER_SOFT);
-        return Theme.pill(label, Theme.GREEN, Theme.GREEN_SOFT);
+        return Theme.statusPill(badgeLabelFor(eventId));
     }
 
     private void deleteEvent(Event ev) {

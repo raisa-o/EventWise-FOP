@@ -23,7 +23,7 @@ public class MainFrame extends JFrame {
     private int selectedEventId = -1;
 
     private final SidebarPanel sidebar;
-    private final JLabel pageTitleLabel = Theme.label("Dashboard", Theme.TITLE, Theme.TEXT);
+    private final JLabel pageTitleLabel = Theme.label("Dashboard", Theme.HERO, Color.WHITE);
     private final JLabel activeEventsCountLabel = Theme.label("0 Active Events", Theme.SMALL_BOLD, Theme.GREEN);
     private final JLabel activeEventPillLabel = Theme.label("Active: none", Theme.SMALL_BOLD, Theme.PRIMARY_DARK);
 
@@ -65,7 +65,7 @@ public class MainFrame extends JFrame {
         advisorPanel = new AdvisorPanel(this, manager, advisor);
         dataPanel = new DataPanel(manager, dataPath);
 
-        contentCards.setBackground(Theme.BG);
+        contentCards.setOpaque(false);
         contentCards.add(dashboardPanel, "dashboard");
         contentCards.add(eventsPanel, "events");
         contentCards.add(transactionsPanel, "transactions");
@@ -77,8 +77,7 @@ public class MainFrame extends JFrame {
         add(sidebar, BorderLayout.WEST);
 
         // ---- Right Workspace: Top Header + Card Content ----
-        JPanel rightWorkspace = new JPanel(new BorderLayout());
-        rightWorkspace.setBackground(Theme.BG);
+        GradientPanel rightWorkspace = new GradientPanel(new BorderLayout());
         rightWorkspace.add(buildTopHeader(), BorderLayout.NORTH);
         rightWorkspace.add(contentCards, BorderLayout.CENTER);
         add(rightWorkspace, BorderLayout.CENTER);
@@ -88,20 +87,25 @@ public class MainFrame extends JFrame {
     }
 
     private JPanel buildTopHeader() {
-        JPanel bar = new JPanel(new BorderLayout(16, 0));
-        bar.setBackground(Theme.PRIMARY_SOFT);
-        bar.setPreferredSize(new Dimension(100, 60));
+        JPanel bar = new JPanel(new BorderLayout(24, 0));
+        bar.setBackground(Theme.HEADER_BG);
+        bar.setPreferredSize(new Dimension(100, 72));
         bar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
-                new EmptyBorder(0, 24, 0, 24)));
+                new EmptyBorder(0, 28, 0, 28)));
 
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 16));
+        // Left: page title, vertically centered on the header midline
+        JPanel left = new JPanel(new GridBagLayout());
         left.setOpaque(false);
-        left.add(pageTitleLabel);
+        left.add(pageTitleLabel, new GridBagConstraints());
         bar.add(left, BorderLayout.WEST);
 
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 13));
+        // Right: pills on one shared centerline
+        JPanel right = new JPanel(new GridBagLayout());
         right.setOpaque(false);
+        GridBagConstraints pillGbc = new GridBagConstraints();
+        pillGbc.anchor = GridBagConstraints.CENTER;
+        pillGbc.insets = new Insets(0, 0, 0, 10);
 
         // Active event pill
         JPanel activePill = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0)) {
@@ -109,13 +113,20 @@ public class MainFrame extends JFrame {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Theme.PRIMARY_SOFT);
+                g2.setColor(Color.WHITE);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
+                g2.setColor(Theme.BORDER);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, getHeight(), getHeight());
                 g2.dispose();
+            }
+            @Override public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                d.height = 36;
+                return d;
             }
         };
         activePill.setOpaque(false);
-        activePill.setBorder(new EmptyBorder(6, 12, 6, 12));
+        activePill.setBorder(new EmptyBorder(8, 14, 8, 14));
         activePill.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         activePill.add(activeEventPillLabel);
         activePill.addMouseListener(new MouseAdapter() {
@@ -134,9 +145,14 @@ public class MainFrame extends JFrame {
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, getHeight(), getHeight());
                 g2.dispose();
             }
+            @Override public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                d.height = 36;
+                return d;
+            }
         };
         eventsPill.setOpaque(false);
-        eventsPill.setBorder(new EmptyBorder(6, 12, 6, 12));
+        eventsPill.setBorder(new EmptyBorder(8, 14, 8, 14));
         eventsPill.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         JComponent greenDot = new JComponent() {
             @Override public Dimension getPreferredSize() { return new Dimension(8, 8); }
@@ -154,8 +170,9 @@ public class MainFrame extends JFrame {
             @Override public void mousePressed(MouseEvent e) { navigateTo("events"); }
         });
 
-        right.add(activePill);
-        right.add(eventsPill);
+        right.add(activePill, pillGbc);
+        pillGbc.insets = new Insets(0, 0, 0, 0);
+        right.add(eventsPill, pillGbc);
         bar.add(right, BorderLayout.EAST);
         return bar;
     }

@@ -20,7 +20,7 @@ import java.util.List;
  * AI Budget Advisor view: combines BudgetAdvisor rules and EventManager metrics into
  * a rich executive diagnostic screen.
  */
-public class AdvisorPanel extends JPanel {
+public class AdvisorPanel extends GradientPanel {
     private final MainFrame frame;
     private final EventManager manager;
     private final BudgetAdvisor advisor;
@@ -38,7 +38,6 @@ public class AdvisorPanel extends JPanel {
         this.advisor = advisor;
 
         setLayout(new BorderLayout(0, 16));
-        setBackground(Theme.BG);
         setBorder(new EmptyBorder(20, 24, 20, 24));
 
         // ---- Top Header + Select Event to Analyze ----
@@ -71,6 +70,9 @@ public class AdvisorPanel extends JPanel {
         contentStack.setLayout(new BoxLayout(contentStack, BoxLayout.Y_AXIS));
 
         scrollPane = Theme.verticalScrollPane(contentStack);
+        scrollPane.setOpaque(false);
+        scrollPane.getViewport().setOpaque(false);
+        scrollPane.setViewportBorder(null);
         add(scrollPane, BorderLayout.CENTER);
     }
 
@@ -181,9 +183,7 @@ public class AdvisorPanel extends JPanel {
         Color border = bad ? Theme.RED_BORDER : (warn ? Theme.AMBER_BORDER : Theme.GREEN_BORDER);
         Color accent = bad ? Theme.RED : (warn ? Theme.AMBER : Theme.GREEN);
 
-        String headline = status.equals("OVER") ? "Over Budget"
-                : (status.equals("CRITICAL") ? "Budget Almost Exhausted"
-                : (status.equals("WARNING") ? "Budget Approaching Limit" : "Budget is Healthy"));
+        String headline = status;
 
         JPanel card = Theme.card(bg, border, Theme.CORNER, new Insets(16, 18, 16, 18));
         card.setLayout(new BorderLayout(0, 12));

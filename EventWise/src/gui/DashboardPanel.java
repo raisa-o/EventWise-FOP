@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * Dashboard view ("Student Event Budget Pulse"): 4 KPI cards, Budget Advisor Alerts, and Recent Transactions.
  */
-public class DashboardPanel extends JPanel {
+public class DashboardPanel extends GradientPanel {
     private final MainFrame frame;
     private final EventManager manager;
 
@@ -46,7 +46,6 @@ public class DashboardPanel extends JPanel {
         this.manager = manager;
 
         setLayout(new BorderLayout(0, 18));
-        setBackground(Theme.BG);
         setBorder(new EmptyBorder(22, 24, 22, 24));
 
         // ---- Top Hero + CTA Buttons ----
@@ -246,7 +245,7 @@ public class DashboardPanel extends JPanel {
                 if (!status.equals("OK")) {
                     alertCount++;
                     boolean over = status.equals("OVER");
-                    String title = ev.getName() + (over ? " Over Budget" : " Near Threshold");
+                    String title = ev.getName() + " - " + status;
                     String sub = over
                             ? String.format("Overspent by %s (%.1f%% of available funds)",
                                     Theme.money(-rem), ratio * 100.0)
@@ -266,7 +265,7 @@ public class DashboardPanel extends JPanel {
         if (events.length == 0) {
             alertsList.add(emptyAlertRow("No Events Yet", "Create your first student event to see live advisor alerts."));
         } else if (alertCount == 0) {
-            alertsList.add(healthyAlertRow("All Events On Track",
+            alertsList.add(healthyAlertRow("All Events OK",
                     "All " + events.length + " event budgets are currently below the 80% warning threshold."));
         }
 

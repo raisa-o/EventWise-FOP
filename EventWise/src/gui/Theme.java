@@ -21,6 +21,7 @@ public class Theme {
     public static final Color PRIMARY = new Color(0x8B5CF6);       // violet 500
     public static final Color PRIMARY_DARK = new Color(0x7C3AED);  // violet 600
     public static final Color PRIMARY_SOFT = new Color(0xF3E8FF);  // violet 100
+    public static final Color HEADER_BG = new Color(0xDDA9F5);     // saturated lavender (top bar)
     public static final Color DARK = new Color(0x0F172A);          // slate 900
     public static final Color DARK_HOVER = new Color(0x1E293B);    // slate 800
     public static final Color BG = new Color(0xF6F1E7);            // warm beige canvas
@@ -158,9 +159,19 @@ public class Theme {
         return l;
     }
 
+    /** Pill for a backend budget status ("OK", "WARNING", "CRITICAL", "OVER") or category status ("OK", "NEAR", "OVER"). */
+    public static JLabel statusPill(String status) {
+        switch (status) {
+            case "OVER":     return pill("OVER", RED, RED_SOFT);
+            case "CRITICAL": return pill("CRITICAL", RED, RED_SOFT);
+            case "WARNING":  return pill("WARNING", AMBER, AMBER_SOFT);
+            case "NEAR":     return pill("NEAR", AMBER, AMBER_SOFT);
+            default:         return pill("OK", GREEN, GREEN_SOFT);
+        }
+    }
+
     /** Pill with a small colored status dot on the left. */
-    public static JPanel dotPill(String text, Color dotColor, Color fg, Color bg, Color border) {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0)) {
+    public static JPanel dotPill(String text, Color dotColor, Color fg, Color bg, Color border) {        JPanel p = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0)) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();

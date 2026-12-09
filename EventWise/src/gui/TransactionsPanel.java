@@ -24,7 +24,7 @@ import java.util.List;
  * Unified Transactions view: Income/Expenses indicator cards, Record New Transaction form,
  * and searchable/filterable Transaction History table with Edit & Delete support.
  */
-public class TransactionsPanel extends JPanel {
+public class TransactionsPanel extends GradientPanel {
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final MainFrame frame;
@@ -68,7 +68,6 @@ public class TransactionsPanel extends JPanel {
         this.manager = manager;
 
         setLayout(new BorderLayout(0, 16));
-        setBackground(Theme.BG);
         setBorder(new EmptyBorder(20, 24, 20, 24));
 
         // ---- Top 2 Indicator Cards ----

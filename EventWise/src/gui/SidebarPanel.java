@@ -38,9 +38,11 @@ public class SidebarPanel extends JPanel {
         setMinimumSize(new Dimension(COLLAPSED_WIDTH, 100));
         setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, Theme.BORDER));
 
-        // ---- Top Brand + Collapse Toggle ----
+        // ---- Top Brand + Collapse Toggle (height matches the main header bar) ----
         headerRow.setOpaque(false);
-        headerRow.setBorder(new EmptyBorder(16, 14, 14, 12));
+        headerRow.setPreferredSize(new Dimension(0, 72));
+        headerRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
+        headerRow.setBorder(new EmptyBorder(0, 14, 0, 12));
 
         brandTextPanel.setOpaque(false);
         brandTextPanel.setLayout(new BoxLayout(brandTextPanel, BoxLayout.Y_AXIS));
@@ -50,7 +52,9 @@ public class SidebarPanel extends JPanel {
         brandTextPanel.add(Box.createVerticalStrut(1));
         brandTextPanel.add(sub);
 
-        JPanel brandLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        JPanel brandLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0)) {
+            @Override public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE); }
+        };
         brandLeft.setOpaque(false);
         brandLeft.add(brandIcon);
         brandLeft.add(brandTextPanel);
@@ -58,7 +62,10 @@ public class SidebarPanel extends JPanel {
         styleToggleBtn(collapseBtn);
         collapseBtn.addActionListener(e -> toggleCollapsed());
 
+        // Center the brand block vertically within the 72px row
+        headerRow.add(Box.createGlue(), BorderLayout.NORTH);
         headerRow.add(brandLeft, BorderLayout.CENTER);
+        headerRow.add(Box.createGlue(), BorderLayout.SOUTH);
         headerRow.add(collapseBtn, BorderLayout.EAST);
 
         JPanel topWrap = new JPanel(new BorderLayout());
