@@ -13,7 +13,7 @@ import java.net.URL;
  * and pills, which stay fully readable on top.
  */
 public class DreamyHeaderBar extends JPanel {
-    private static final String GIF_PATH = "/images/sakura_header.gif";
+    private static final String GIF_PATH = "/ui/images/sakura_header.gif";
 
     private final Image gif;        // the ORIGINAL animated image
     private final int srcW, srcH;   // natural GIF dimensions
