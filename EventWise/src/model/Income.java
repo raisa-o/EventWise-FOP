@@ -1,21 +1,15 @@
 package model;
 
-public class Income extends Transaction {
-
-    public Income(String eventId, String category,
-            double amount, String description, String date) {
-        super(eventId, category, amount, description, date);
+/** Money coming in (sponsorship, ticket sales, other). */
+public class Income extends BudgetEntry {
+    public Income(int entryId, int eventId, String category,
+                  String description, double amount, String dateRecorded) {
+        super(entryId, eventId, category, description, amount, dateRecorded);
     }
 
     @Override
-    public String getType() { return "INCOME"; }
+    public String getEntryType() { return "INCOME"; }
 
     @Override
-    public double getSignedAmount() { return amount; }
-
-    @Override
-    public String toString() {
-        return String.format("[INCOME ] %s | %s | RM%.2f | %s | %s",
-                eventId, category, amount, description, date);
-    }
+    public double getBudgetImpact() { return amount; }
 }

@@ -1,21 +1,15 @@
 package model;
 
-public class Expense extends Transaction {
-
-    public Expense(String eventId, String category,
-            double amount, String description, String date) {
-        super(eventId, category, amount, description, date);
+/** Money going out (food, venue, decorations, ...). */
+public class Expense extends BudgetEntry {
+    public Expense(int entryId, int eventId, String category,
+                   String description, double amount, String dateRecorded) {
+        super(entryId, eventId, category, description, amount, dateRecorded);
     }
 
     @Override
-    public String getType() { return "EXPENSE"; }
+    public String getEntryType() { return "EXPENSE"; }
 
     @Override
-    public double getSignedAmount() { return -amount; }
-
-    @Override
-    public String toString() {
-        return String.format("[EXPENSE] %s | %s | RM%.2f | %s | %s",
-                eventId, category, amount, description, date);
-    }
+    public double getBudgetImpact() { return -amount; }
 }
