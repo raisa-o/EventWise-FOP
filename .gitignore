@@ -1,0 +1,6 @@
+build/
+demo/
+*/out/
+out/
+*.class
+.DS_Store

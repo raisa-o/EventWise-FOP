@@ -1,0 +1,7 @@
+INCOME|1|1|Sponsorship|Sponsor from ABC Bank|3000.0|02/12/2026
+INCOME|2|1|Ticket Sales|Early bird tickets|800.0|02/12/2026
+EXPENSE|3|1|Food|Catering for 200 pax|500.0|02/12/2026
+EXPENSE|4|1|Venue|Hall booking|300.0|02/12/2026
+EXPENSE|5|1|Decorations|Banners and balloons|150.0|02/12/2026
+EXPENSE|6|2|Food|Refreshments|900.0|02/12/2026
+EXPENSE|7|2|Equipment|Sound system|400.0|02/12/2026
