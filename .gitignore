@@ -25,3 +25,5 @@ replay_pid*
 /EventWise/nbproject/private/
 /EventWise/build/
 /EventWise/dist/
+/EventWise/out/
+/EventWise/data/
