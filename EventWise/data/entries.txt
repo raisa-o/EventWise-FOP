@@ -5,16 +5,3 @@ EXPENSE|4|1|Venue|Hall booking|300.0|02/12/2026
 EXPENSE|5|1|Decorations|Banners and balloons|150.0|02/12/2026
 EXPENSE|6|2|Food|Refreshments|900.0|02/12/2026
 EXPENSE|7|2|Equipment|Sound system|400.0|02/12/2026
-EXPENSE|8|3|Food|Small catering order|100.0|01/12/2026
-EXPENSE|9|4|Food|Food near limit|320.0|01/12/2026
-EXPENSE|10|5|Food|Food over limit|400.0|01/12/2026
-EXPENSE|11|6|Food|Catering deposit|500.0|01/12/2026
-EXPENSE|12|6|Venue|Venue deposit|350.0|01/12/2026
-EXPENSE|13|7|Food|Catering deposit|600.0|01/12/2026
-EXPENSE|14|7|Venue|Venue deposit|320.0|01/12/2026
-EXPENSE|15|8|Food|Catering full payment|700.0|01/12/2026
-EXPENSE|16|8|Venue|Venue full payment|500.0|01/12/2026
-EXPENSE|17|9|Food|Catering advance|650.0|01/12/2026
-INCOME|18|10|Sponsorship|Rescue sponsorship|1000.0|01/12/2026
-EXPENSE|19|10|Food|Catering full payment|700.0|01/12/2026
-EXPENSE|20|10|Venue|Venue full payment|800.0|01/12/2026
