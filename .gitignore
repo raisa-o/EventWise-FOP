@@ -1,6 +1,42 @@
+# Compiled class files
+*.class
+
+# Build output
 build/
 demo/
-*/out/
 out/
-*.class
+*/out/
+*/build/
+*/dist/
+dist/
+
+# macOS
 .DS_Store
+
+# Logs and crash dumps
+*.log
+hs_err_pid*
+replay_pid*
+
+# BlueJ files
+*.ctxt
+
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# Package Files #
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# NetBeans
+/EventWise/nbproject/private/
+/EventWise/build/
+/EventWise/dist/
+
+# ILMUcode session data
+.ilmu/
