@@ -1,1 +1,21 @@
-1|Leadership Camp|20/12/2026|2000.0
+EVENT,E001,Leadership Camp 2026,3000.0,20/12/2026
+INCOME,E001,Sponsorship,800.0,Alumni association,25/11/2026
+INCOME,E001,Ticket Sales,600.0,Early bird tickets,01/12/2026
+EXPENSE,E001,Food,1200.0,Catering for 3 days,05/12/2026
+EXPENSE,E001,Venue Rental,900.0,Campsite booking,06/12/2026
+EXPENSE,E001,Transportation,450.0,Bus rental,08/12/2026
+EXPENSE,E001,Decoration,150.0,Banners and buntings,09/12/2026
+EVENT,E002,Charity Fun Run,1500.0,10/01/2027
+INCOME,E002,Sponsorship,300.0,Sports shop sponsor,28/11/2026
+INCOME,E002,Ticket Sales,450.0,Runner registration,03/12/2026
+EXPENSE,E002,Other,900.0,Finisher medals and T-shirts,04/12/2026
+EXPENSE,E002,Transportation,400.0,Shuttle van,07/12/2026
+EXPENSE,E002,Food,380.0,Water and snacks,08/12/2026
+EXPENSE,E002,Venue Rental,300.0,Park permit,09/12/2026
+EVENT,E003,Cultural Night,2000.0,15/11/2026
+INCOME,E003,Ticket Sales,350.0,Door sales,15/11/2026
+EXPENSE,E003,Venue Rental,1200.0,Hall booking,01/11/2026
+EXPENSE,E003,Food,950.0,Dinner buffet,14/11/2026
+EXPENSE,E003,Decoration,400.0,Stage lighting,14/11/2026
+EXPENSE,E003,Other,150.0,Printing,10/11/2026
+EVENT,E004,Coding Workshop,800.0,23/01/2027
