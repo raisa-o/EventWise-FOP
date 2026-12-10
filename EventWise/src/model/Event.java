@@ -62,17 +62,14 @@ public class Event {
         addTransaction(new Income(eventId, category, amount, description, date));
     }
 
-    // Records an expense (food / decoration / etc).
-    // Overspending is ALLOWED here on purpose: the Budget Advisor's job is to
-    // warn about it afterwards (Feature 5 in the project outline).
+    // Records an expense (overspending is allowed; the advisor warns about it)
     public void addExpense(String category, double amount, String description, String date)
             throws InvalidInputException, InvalidAmountException {
         validateTransaction(category, amount, description);
         addTransaction(new Expense(eventId, category, amount, description, date));
     }
 
-    // Shared validation, throws custom exceptions.
-    // Commas are rejected because they would corrupt the save file (CSV format).
+    // Shared validation (commas are rejected because they break the CSV file)
     private void validateTransaction(String category, double amount, String description)
             throws InvalidInputException, InvalidAmountException {
         if (category == null || category.trim().isEmpty()) {

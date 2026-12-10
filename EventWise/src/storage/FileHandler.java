@@ -37,11 +37,7 @@ public class FileHandler {
         }
     }
 
-    // FIXED: the old version reassigned the local 'events' variable when the
-    // array was full, which did NOT affect the caller's array (data was lost).
-    // Since Java cannot hand back a bigger array through a parameter, we now
-    // fail loudly instead of failing silently. Pass an array big enough
-    // (the test Main passes Event[100]).
+    // Loads events and their transactions into the given array; returns the new count
     public int loadEvents(Event[] events, int currentCount) throws IOException {
         File file = new File(filePath);
         if (!file.exists()) {

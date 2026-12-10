@@ -104,9 +104,7 @@ public class BudgetAdvisor {
             }
         }
 
-        // POLYMORPHISM: no getType() check needed here. Income and Expense return
-        // DIFFERENT values from the SAME getSignedAmount() call, and the sign
-        // tells us which is which (positive = income, negative = expense).
+        // Find the largest expense (polymorphism: getSignedAmount() is negative for expenses)
         Transaction largestExpense = null;
         for (int i = 0; i < event.getTransactionCount(); i++) {
             Transaction t = event.getTransaction(i);

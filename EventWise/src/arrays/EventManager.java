@@ -74,9 +74,7 @@ public class EventManager {
         eventCount++;
     }
 
-    // For FileHandler when reloading saved events.
-    // Adds an already-built Event (loaded from file) WITHOUT duplicate checks
-    // or ID generation, and keeps nextEventNumber ahead of loaded IDs (E001...)
+    // Adds an event loaded from the file (no duplicate check) and keeps the next ID ahead
     public void addExistingEvent(Event existing) throws InvalidInputException {
         if (existing == null) {
             throw new InvalidInputException("Event cannot be null.");

@@ -1,13 +1,6 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package arrays;
 
-/**
- *
- * @author kamiliaamirah
- */
+/** @author kamiliaamirah */
 public class EventNotFoundException extends Exception {
 
     public EventNotFoundException(String message) {
