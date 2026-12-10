@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EventWise web demo</title>
+<meta name="claude:search" content="An interactive browser demo of EventWise, a student event budget manager built as a Java Swing desktop app. Visitors pick an event, record income and expenses, create or delete events, and read rule-based budget advice. It looks like a purple finance dashboard with a dark sidebar, summary cards, a bar chart and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: the real EventWise desktop app, faithfully, nothing added beyond a demo note.
+IDEA: the Java Swing window itself, running in a browser tab.
+PICTURE: the dashboard: summary cards, budget bar chart, advisor warnings, recent transactions.
+COLOUR and TYPE: the app's Theme.java colours (purple #7047EB, sidebar #241B3B, bg #F7F7FA), Inter like the app.
+LAYOUT: sidebar + header with Active event picker; sidebar becomes a top strip under 820px.
+*/
+:root{color-scheme:light;--bg:#F7F7FA;--card:#fff;--p:#7047EB;--pd:#5B34D6;--side:#241B3B;--ps:#EEE8FF;--pale:#F5F0FF;--ink:#25232B;--mute:#777384;--line:#E6E4EC;--g:#269B62;--gs:#E6F5EE;--r:#D94B58;--rs:#FCECEE;--a:#C27A12;--as:#FFF3DF}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);padding:28px 16px 20px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;font-weight:700;font-size:17px;padding-left:6px;margin-bottom:28px}
+.badge{width:36px;height:36px;border-radius:10px;background:var(--p);display:grid;place-items:center;flex:none}
+.nav{display:flex;align-items:center;gap:14px;height:46px;padding:0 14px;border:0;border-radius:12px;background:none;color:#D9D2EE;font-weight:700;cursor:pointer;text-align:left;white-space:nowrap}
+.nav:hover{background:#3A2E55}.nav.on{background:var(--p);color:#fff}
+.nav:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,tr:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.foot{margin-top:auto;color:#A79CC4;font-size:13px;padding-left:6px}
+.main{display:flex;flex-direction:column;min-height:100vh}
+.demo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 32px 0;padding:10px 14px;background:var(--pale);border:1px solid var(--line);border-radius:12px;color:var(--mute);font-size:13px}
+.demo b{color:var(--ink)}.demo .btn{margin-left:auto;height:34px;padding:0 12px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;padding:22px 32px 20px}
+h1{font-size:26px;line-height:1.15;margin:0 0 4px}
+.sub{color:var(--mute);margin:0}
+.pick label{display:block;color:var(--mute);font-size:13px;margin-bottom:5px}
+select,input{height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:0 12px;font-size:16px;width:100%}
+.pick select{width:280px;max-width:100%;font-size:14px}
+.page{padding:6px 32px 28px;display:none;flex:1}.page.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.grid{display:grid;gap:16px}
+.k4{grid-template-columns:repeat(4,minmax(0,1fr))}.k5{grid-template-columns:repeat(5,minmax(0,1fr))}.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi{display:flex;gap:14px;align-items:center}
+.ib{width:42px;height:42px;border-radius:12px;background:var(--ps);display:grid;place-items:center;flex:none}
+.kl{color:var(--mute);font-size:13px}.kv{font-size:clamp(18px,2vw,24px);font-weight:700;white-space:nowrap}
+.k5 .kpi{flex-direction:column;align-items:flex-start}.k5 .kv{font-size:16px}
+.green{color:var(--g)}.red{color:var(--r)}.amber{color:var(--a)}
+h3{font-size:16px;margin:0}.hs{color:var(--mute);font-size:13px;margin:2px 0 0}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.chart{display:flex;align-items:flex-end;justify-content:space-around;height:180px;border-bottom:1px solid var(--line);padding-top:24px}
+.col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;width:30%}
+.col b{font-size:13px;margin-bottom:6px;white-space:nowrap}
+.bar{width:min(64px,70%);border-radius:10px 10px 0 0}
+.names{display:flex;justify-content:space-around;color:var(--mute);font-size:13px;padding-top:6px}.names span{width:30%;text-align:center}
+.cap{color:var(--mute);font-size:13px;margin-top:10px}
+.adv{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.adv .pill{flex:none;width:100px;text-align:center}
+.pill{display:inline-block;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;text-align:left;color:var(--mute);background:var(--pale);padding:10px 12px;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr.sel td{background:var(--ps)}
+#evTable tbody tr{cursor:pointer}#evTable tbody tr:hover td{background:var(--pale)}
+.empty{color:var(--mute);padding:14px 2px}
+.btn{height:40px;padding:0 18px;border-radius:10px;border:1px solid var(--p);background:var(--p);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--pd)}
+.soft{background:#fff;color:var(--p);border-color:var(--line)}.soft:hover{background:var(--pale)}
+.danger{background:#fff;color:var(--r);border-color:var(--r)}.danger:hover{background:var(--rs)}
+.bar-row{padding:6px 0}.bar-row .t{display:flex;justify-content:space-between;margin-bottom:7px}
+.track{height:10px;border-radius:5px;background:var(--ps)}.track i{display:block;height:100%;border-radius:5px}
+.tx{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+.f{margin-bottom:12px}.f label{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--pale);border-radius:12px;padding:4px;margin:16px 0}
+.seg button{height:34px;border:1px solid transparent;border-radius:10px;background:none;color:var(--mute);font-weight:700;cursor:pointer}
+.seg button.on{background:#fff;border-color:var(--line);color:var(--p)}
+.err{color:var(--r);font-size:13px;min-height:19px;margin:4px 0 10px}
+.tot{display:flex;gap:18px;font-weight:700;flex-wrap:wrap}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.modal{position:fixed;inset:0;background:rgba(36,27,59,.45);display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.modal .card{width:min(470px,100%);padding:24px 26px 22px}
+.modal h2{font-size:20px;margin:0 0 4px}
+.row{display:flex;justify-content:flex-end;gap:10px}
+@media(max-width:1100px){.k5{grid-template-columns:repeat(3,minmax(0,1fr))}.tx{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:12px;gap:4px;align-items:center}.side>*{flex:none}.nav{height:40px;padding:0 12px;gap:8px}.brand{margin:0 10px 0 0}.foot{display:none}.k4,.two,.k3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.demo,.head{margin-inline:16px;padding-inline:14px}.head{margin:0;padding:18px 16px}.page{padding:4px 16px 24px}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.k4,.k3,.k5{grid-template-columns:minmax(0,1fr)}.adv{flex-direction:column;gap:8px}.adv .pill{width:auto}.pick select{width:100%}.pick{width:100%}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="badge" data-i="cal" data-c="#fff" data-s="20"></span>EventWise</div>
+    <button class="nav" data-p="dashboard"><span data-i="home"></span>Dashboard</button>
+    <button class="nav" data-p="events"><span data-i="cal"></span>My Events</button>
+    <button class="nav" data-p="transactions"><span data-i="rec"></span>Transactions</button>
+    <button class="nav" data-p="summary"><span data-i="chart"></span>Summary</button>
+    <button class="nav" data-p="advisor"><span data-i="bulb"></span>Budget Advisor</button>
+    <div class="foot">Rule-based budget advisor</div>
+  </aside>
+  <main class="main">
+    <div class="demo"><span><b>Web demo</b> of the EventWise Java desktop app (WIX1002 FOP, Group OCC15 G3). Your changes are saved in this browser only.</span><button class="btn soft" id="reset">Reset demo data</button></div>
+    <header class="head">
+      <div><h1 id="title">Dashboard</h1><p class="sub" id="subtitle"></p></div>
+      <div class="pick"><label for="active">Active event</label><select id="active"></select></div>
+    </header>
+
+    <section class="page" id="dashboard">
+      <div class="grid k4" id="dashK"></div>
+      <div class="grid two" style="margin-top:18px">
+        <div class="card"><div class="ch"><div><h3>Budget overview</h3><p class="hs" id="chartSub"></p></div></div><div id="chart"></div><div class="cap" id="chartCap"></div></div>
+        <div class="card"><div class="ch"><div><h3>Budget Advisor</h3><p class="hs">Warnings from the rule-based advisor</p></div></div><div id="alerts"></div></div>
+      </div>
+      <div class="card" style="margin-top:18px"><div class="ch"><div><h3>Recent transactions</h3><p class="hs" id="recentSub"></p></div><button class="btn soft" data-go="transactions">View all</button></div><div class="scroll" id="recent"></div></div>
+    </section>
+
+    <section class="page" id="events">
+      <div class="toolbar"><span class="sub" style="font-size:13px">Click a row to make that event the active one.</span><button class="btn" id="openCreate">+ Create Event</button></div>
+      <div class="card"><div class="ch"><div><h3>All events</h3><p class="hs">Figures come straight from each event's income and expenses.</p></div></div>
+        <div class="scroll" id="evWrap"></div>
+        <div class="row" style="margin-top:14px"><button class="btn danger" id="delBtn">Delete selected event</button></div>
+      </div>
+    </section>
+
+    <section class="page" id="transactions">
+      <div class="tx">
+        <form class="card" id="txForm" novalidate>
+          <h3>Record a transaction</h3><p class="hs" id="recFor"></p>
+          <div class="seg"><button type="button" class="on" data-t="0">Income</button><button type="button" data-t="1">Expense</button></div>
+          <div class="f"><label for="cat">Category</label><select id="cat"></select></div>
+          <div class="f"><label for="amt">Amount (RM)</label><input id="amt" inputmode="decimal" placeholder="e.g. 500" autocomplete="off"></div>
+          <div class="f"><label for="desc">Description</label><input id="desc" placeholder="e.g. Company A sponsorship" autocomplete="off"></div>
+          <div class="f"><label for="tdate">Date (dd/mm/yyyy)</label><input id="tdate" placeholder="dd/mm/yyyy" autocomplete="off"></div>
+          <div class="err" id="txErr"></div>
+          <button class="btn" id="txSave">Add Income</button>
+        </form>
+        <div class="card"><div class="ch"><div><h3>Transaction history</h3><p class="hs">Newest first</p></div><div class="tot"><span class="green" id="inTot"></span><span class="red" id="exTot"></span></div></div><div class="scroll" id="hist"></div></div>
+      </div>
+    </section>
+
+    <section class="page" id="summary">
+      <div class="grid k5" id="sumK"></div>
+      <div class="card" style="margin-top:18px"><div class="ch"><div><h3>Expense breakdown by category</h3><p class="hs">How much of the total expenses each category takes</p></div></div><div id="breakdown"></div></div>
+    </section>
+
+    <section class="page" id="advisor">
+      <div class="grid k3" id="advK"></div>
+      <div class="card" style="margin-top:18px"><h3 id="advTitle" style="margin-bottom:14px">Recommendations</h3><div id="advice"></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="createM" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <form class="card" id="createF" novalidate>
+    <h2 id="cTitle">Create event</h2><p class="sub" style="font-size:13px;margin-bottom:18px">Every event has its own budget, income and expenses.</p>
+    <div class="f"><label for="eName">Event name</label><input id="eName" placeholder="e.g. Leadership Camp" autocomplete="off"></div>
+    <div class="f"><label for="eBudget">Allocated budget (RM)</label><input id="eBudget" inputmode="decimal" placeholder="e.g. 2000" autocomplete="off"></div>
+    <div class="f"><label for="eDate">Event date (dd/mm/yyyy)</label><input id="eDate" placeholder="dd/mm/yyyy" autocomplete="off"></div>
+    <div class="err" id="cErr"></div>
+    <div class="row"><button type="button" class="btn soft" data-close>Cancel</button><button class="btn">Save Event</button></div>
+  </form>
+</div>
+<div class="modal" id="confirmM" role="dialog" aria-modal="true" aria-labelledby="qTitle">
+  <div class="card"><h2 id="qTitle">Delete event</h2><p id="qMsg" style="margin:8px 0 20px"></p>
+    <div class="row"><button class="btn soft" data-close>Cancel</button><button class="btn danger" id="qYes">Delete</button></div></div>
+</div>
+
+<script>
+{
+const ICONS={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',rec:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',bal:'<path d="M12 4v16M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0zM8 20h8"/>'};
+const icon=(k,c='currentColor',s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i,e.dataset.c||'currentColor',+(e.dataset.s||20)));
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const MAX=10000000;
+const fmt=(a,d)=>Math.abs(a).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const money=a=>(a<0?'-RM ':'RM ')+fmt(a,0), money2=a=>(a<0?'-RM ':'RM ')+fmt(a,2), f2=a=>a.toFixed(2);
+const INC=['Sponsorship','Ticket Sales','Other'], EXP=['Food','Decoration','Transportation','Venue Rental','Other'];
+
+// demo data: the four events from the app's data/events.txt
+const SEED=`EVENT,E001,Leadership Camp 2026,3000.0,20/12/2026
+INCOME,E001,Sponsorship,800.0,Alumni association,25/11/2026
+INCOME,E001,Ticket Sales,600.0,Early bird tickets,01/12/2026
+EXPENSE,E001,Food,1200.0,Catering for 3 days,05/12/2026
+EXPENSE,E001,Venue Rental,900.0,Campsite booking,06/12/2026
+EXPENSE,E001,Transportation,450.0,Bus rental,08/12/2026
+EXPENSE,E001,Decoration,150.0,Banners and buntings,09/12/2026
+EVENT,E002,Charity Fun Run,1500.0,10/01/2027
+INCOME,E002,Sponsorship,300.0,Sports shop sponsor,28/11/2026
+INCOME,E002,Ticket Sales,450.0,Runner registration,03/12/2026
+EXPENSE,E002,Other,900.0,Finisher medals and T-shirts,04/12/2026
+EXPENSE,E002,Transportation,400.0,Shuttle van,07/12/2026
+EXPENSE,E002,Food,380.0,Water and snacks,08/12/2026
+EXPENSE,E002,Venue Rental,300.0,Park permit,09/12/2026
+EVENT,E003,Cultural Night,2000.0,15/11/2026
+INCOME,E003,Ticket Sales,350.0,Door sales,15/11/2026
+EXPENSE,E003,Venue Rental,1200.0,Hall booking,01/11/2026
+EXPENSE,E003,Food,950.0,Dinner buffet,14/11/2026
+EXPENSE,E003,Decoration,400.0,Stage lighting,14/11/2026
+EXPENSE,E003,Other,150.0,Printing,10/11/2026
+EVENT,E004,Coding Workshop,800.0,23/01/2027`;
+function seed(){
+  const s={events:[],next:1,sel:null};
+  for(const line of SEED.split('\n')){
+    const p=line.split(',');
+    if(p[0]==='EVENT'){s.events.push({id:p[1],name:p[2],budget:+p[3],date:p[4],tx:[]});s.next=Math.max(s.next,+p[1].slice(1)+1);}
+    else s.events.find(e=>e.id===p[1]).tx.push({type:p[0],cat:p[2],amt:+p[3],desc:p[4],date:p[5]});
+  }
+  s.sel=s.events[0].id;return s;
+}
+const KEY='eventwise-demo-v1';
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.events))S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+// model (mirrors model.Event)
+const inc=e=>e.tx.reduce((t,x)=>x.type==='INCOME'?t+x.amt:t,0);
+const exp=e=>e.tx.reduce((t,x)=>x.type==='EXPENSE'?t+x.amt:t,0);
+const avail=e=>e.budget+inc(e), bal=e=>avail(e)-exp(e);
+const cur=()=>S.events.find(e=>e.id===S.sel)||null;
+
+// advisor.BudgetAdvisor.buildAdvice, advice lines only
+function advice(e){
+  const income=inc(e),expenses=exp(e),av=avail(e),rem=bal(e),out=[];
+  if(av>0){
+    const ratio=expenses/av,pc=Math.round(ratio*100);
+    if(expenses>av)out.push(`Budget exceeded: total expenses (RM ${f2(expenses)}) are ${pc}% of available funds (RM ${f2(av)}), leaving a deficit of RM ${f2(Math.abs(rem))}.`);
+    else if(ratio>0.8)out.push(`Budget almost exhausted: total expenses (RM ${f2(expenses)}) have used ${pc}% of available funds (RM ${f2(av)}), with only RM ${f2(rem)} remaining.`);
+    else out.push(`Healthy balance: total expenses (RM ${f2(expenses)}) are only ${pc}% of available funds (RM ${f2(av)}), leaving RM ${f2(rem)} available.`);
+  }else if(expenses>0)out.push(`Budget exceeded: total expenses are RM ${f2(expenses)} while available funds are RM 0.00.`);
+  else out.push('Healthy balance: no expenses have been incurred and no deficit exists.');
+  if(expenses>0&&expenses>income)out.push(`High spending with low income: total expenses (RM ${f2(expenses)}) exceed total income (RM ${f2(income)}). Consider finding more sponsors or additional funding sources.`);
+  if(expenses>0)for(const [c,t] of cats(e)){const sh=t/expenses;if(sh>0.4)out.push(`${c} is ${Math.round(sh*100)}% of your total expenses, which is unusually high. Consider cutting ${c} spending by 10% to save RM ${f2(t*0.1)}.`);}
+  let big=null;for(const x of e.tx)if(x.type==='EXPENSE'&&(!big||x.amt>big.amt))big=x;
+  if(big)out.push(`Largest Expense: ${big.desc&&big.desc.trim()?big.desc:big.cat} (RM${f2(big.amt)})`);
+  return out;
+}
+function cats(e){const m=[];for(const x of e.tx)if(x.type==='EXPENSE'){const c=(x.cat||'').trim()||'Uncategorised';const f=m.find(r=>r[0].toLowerCase()===c.toLowerCase());f?f[1]+=x.amt:m.push([c,x.amt]);}return m;}
+const kind=l=>l.startsWith('Budget exceeded')?'WARNING':l.startsWith('Budget almost exhausted')?'CAUTION':l.startsWith('Healthy balance')?'HEALTHY':(l.startsWith('High spending')||l.includes('unusually high'))?'SUGGESTION':'INFO';
+const KC={WARNING:['var(--r)','var(--rs)'],CAUTION:['var(--a)','var(--as)'],HEALTHY:['var(--g)','var(--gs)'],SUGGESTION:['var(--p)','var(--pale)'],INFO:['var(--p)','var(--pale)']};
+const advRow=(t,k)=>`<div class="adv" style="background:${KC[k][1]}"><span class="pill" style="background:${KC[k][0]};color:#fff">${k}</span><span>${esc(t)}</span></div>`;
+function status(e){const a=avail(e),x=exp(e);if(a>0&&x>a||a<=0&&x>0)return'OVERSPENT';if(a>0&&x/a>0.8)return'NEAR LIMIT';return'ON TRACK';}
+const PILL={'Income':['var(--g)','var(--gs)'],'ON TRACK':['var(--g)','var(--gs)'],'Expense':['var(--r)','var(--rs)'],'OVERSPENT':['var(--r)','var(--rs)']};
+const pill=s=>{const c=PILL[s]||['var(--a)','var(--as)'];return`<span class="pill" style="color:${c[0]};background:${c[1]}">${esc(s)}</span>`};
+const kpi=(i,l,v,cls='')=>`<div class="card kpi"><span class="ib">${icon(i,'#7047EB')}</span><div><div class="kl">${l}</div><div class="kv ${cls}">${esc(v)}</div></div></div>`;
+const amtCell=x=>{const i=x.type==='INCOME';return`<td class="n ${i?'green':'red'}">${i?'+':'-'}${money2(x.amt)}</td>`};
+const txRows=(e,list,withEv)=>list.map(x=>`<tr><td>${esc(x.date)}</td>${withEv?`<td>${esc(e.name)}</td>`:''}<td>${esc(x.cat)}</td><td>${esc(x.desc||'-')}</td><td>${pill(x.type==='INCOME'?'Income':'Expense')}</td>${amtCell(x)}</tr>`).join('');
+
+// pages
+let page='dashboard';
+const HEAD={events:['My Events','Create events and see how each budget is doing.'],transactions:['Transactions','Record income and expenses for the active event.'],summary:['Budget Summary','Allocated budget, income, expenses and what is left.'],advisor:['Budget Advisor',"Rule-based advice generated from the event's income and expenses."]};
+function go(p){
+  page=p;
+  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  document.querySelectorAll('.page').forEach(s=>s.classList.toggle('on',s.id===p));
+  const h=new Date().getHours();
+  const [t,s]=HEAD[p]||[h<12?'Good morning!':h<18?'Good afternoon!':'Good evening!',"Here's your event financial overview."];
+  $('title').textContent=t;$('subtitle').textContent=s;
+  render();
+}
+function render(){
+  const e=cur();
+  const sel=$('active');
+  sel.innerHTML=S.events.length?S.events.map(v=>`<option value="${esc(v.id)}"${v.id===S.sel?' selected':''}>${esc(v.name)}  (${esc(v.id)})</option>`).join(''):'<option>No events yet</option>';
+  sel.disabled=!S.events.length;
+
+  // dashboard
+  const b=e?bal(e):0;
+  $('dashK').innerHTML=kpi('wallet','Allocated Budget',e?money(e.budget):'-')+kpi('up','Total Income',e?money(inc(e)):'-','green')+kpi('down','Total Expenses',e?money(exp(e)):'-','red')+kpi('bal','Remaining Balance',e?money(b):'-',b<0?'red':'');
+  const vals=e?[e.budget,inc(e),exp(e)]:[0,0,0],mx=Math.max(...vals),SH=['#B9A4F7','#7047EB','#3F2A94'];
+  $('chart').innerHTML=`<div class="chart">${vals.map((v,i)=>`<div class="col"><b>${money(v)}</b><div class="bar" style="height:${mx>0?Math.max(v>0?3:0,v/mx*100*0.82):0}%;background:${SH[i]}"></div></div>`).join('')}</div><div class="names"><span>Allocated</span><span>Income</span><span>Expenses</span></div>`;
+  $('chartSub').textContent=e?`${e.name} (${e.id})`:'No active event';
+  $('recentSub').textContent=e?`The latest records for ${e.name}`:'No active event';
+  $('chartCap').textContent=e?`Event date ${e.date}  -  ${e.tx.length} ${e.tx.length===1?'transaction':'transactions'}`:(S.events.length?'Pick an event in the Active event list.':'No events yet. Create one in My Events.');
+  if(!e)$('alerts').innerHTML='<p class="empty">Create or pick an event to get advice.</p>';
+  else{const w=advice(e).filter(l=>['WARNING','CAUTION'].includes(kind(l))).map(l=>advRow(l.split(':')[0],kind(l)));$('alerts').innerHTML=w.length?w.join(''):advRow(`${e.name} is within its budget.`,'HEALTHY');}
+  const recent=e?e.tx.slice(-6).reverse():[];
+  $('recent').innerHTML=`<table><thead><tr><th>Date</th><th>Event</th><th>Category</th><th>Description</th><th>Type</th><th class="n">Amount</th></tr></thead><tbody>${e?txRows(e,recent,true):''}</tbody></table>${recent.length?'':'<p class="empty">No transactions yet.</p>'}`;
+
+  // events
+  $('evWrap').innerHTML=`<table id="evTable"><thead><tr><th>ID</th><th>Event</th><th>Date</th><th class="n">Budget</th><th class="n">Income</th><th class="n">Expenses</th><th class="n">Remaining</th><th>Status</th></tr></thead><tbody>${S.events.map(v=>`<tr tabindex="0" data-id="${esc(v.id)}" class="${v.id===S.sel?'sel':''}"><td>${esc(v.id)}</td><td>${esc(v.name)}</td><td>${esc(v.date)}</td><td class="n">${money2(v.budget)}</td><td class="n green">+${money2(inc(v))}</td><td class="n red">-${money2(exp(v))}</td><td class="n">${money2(bal(v))}</td><td>${pill(status(v))}</td></tr>`).join('')}</tbody></table>${S.events.length?'':'<p class="empty">No events yet. Create one with + Create Event.</p>'}`;
+
+  // transactions
+  $('recFor').textContent=e?`Recording for ${e.id} - ${e.name}`:'No event selected - create one in My Events';
+  $('inTot').textContent=e?'Income '+money2(inc(e)):'';$('exTot').textContent=e?'Expenses '+money2(exp(e)):'';
+  $('hist').innerHTML=`<table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Type</th><th class="n">Amount</th></tr></thead><tbody>${e?txRows(e,e.tx.slice().reverse(),false):''}</tbody></table>${e&&e.tx.length?'':'<p class="empty">No transactions yet.</p>'}`;
+
+  // summary
+  $('sumK').innerHTML=kpi('wallet','Allocated Budget',e?money2(e.budget):'-')+kpi('up','Total Income',e?money2(inc(e)):'-','green')+kpi('down','Total Expenses',e?money2(exp(e)):'-','red')+kpi('chart','Available Funds',e?money2(avail(e)):'-')+kpi('bal','Remaining Balance',e?money2(b):'-',b<0?'red':'');
+  const BC=['#7047EB','#9A7CF2','#4F2FC2','#B9A4F7','#3F2A94','#D3C6FB'],tx=e?exp(e):0;
+  $('breakdown').innerHTML=!e?'<p class="empty">No event selected.</p>':tx<=0?'<p class="empty">No expenses recorded yet.</p>':cats(e).map(([c,t],i)=>{const pc=Math.round(t/tx*100);return`<div class="bar-row"><div class="t"><b>${esc(c)}</b><span class="sub">${money2(t)}  -  ${pc}%</span></div><div class="track"><i style="width:${Math.max(2,Math.min(100,pc))}%;background:${BC[i%6]}"></i></div></div>`}).join('');
+
+  // advisor
+  if(!e){$('advK').innerHTML=kpi('chart','Budget used','-')+kpi('down','Largest expense','-')+kpi('bulb','Status','-');$('advTitle').textContent='Recommendations';$('advice').innerHTML='<p class="empty">No event selected. Create an event in My Events first.</p>';}
+  else{
+    const a=avail(e),x=exp(e);let used='-',st,cl;
+    if(a>0){used=Math.round(x/a*100)+'%';st=x>a?'Overspent':x/a>0.8?'Near limit':'Healthy';}else st=x>0?'Overspent':'Healthy';
+    cl=st==='Overspent'?'red':st==='Near limit'?'amber':'green';
+    const lg=Math.max(0,...e.tx.filter(t=>t.type==='EXPENSE').map(t=>t.amt));
+    $('advK').innerHTML=kpi('chart','Budget used',used)+kpi('down','Largest expense',lg>0?money2(lg):'-')+kpi('bulb','Status',st,cl);
+    $('advTitle').textContent='Recommendations for '+e.name;
+    $('advice').innerHTML=advice(e).map(l=>advRow(l,kind(l))).join('');
+  }
+}
+const select=id=>{S.sel=id;save();render();};
+
+document.querySelectorAll('.nav,[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.p||b.dataset.go)));
+$('active').addEventListener('change',ev=>select(ev.target.value));
+$('evWrap').addEventListener('click',ev=>{const r=ev.target.closest('tr[data-id]');if(r)select(r.dataset.id);});
+$('evWrap').addEventListener('keydown',ev=>{const r=ev.target.closest('tr[data-id]');if(r&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();select(r.dataset.id);}});
+
+// validation helpers (same rules and messages as the Java app)
+const num=s=>/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s.trim())?parseFloat(s):NaN;
+function realDate(s){const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);if(!m)return false;const d=+m[1],mo=+m[2],y=+m[3],t=new Date(y,mo-1,d);t.setFullYear(y);return t.getFullYear()===y&&t.getMonth()===mo-1&&t.getDate()===d;}
+const today=()=>{const d=new Date();return`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`};
+
+// transactions form
+let isExp=false;
+function setType(x){isExp=x;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',(b.dataset.t==='1')===x));$('cat').innerHTML=(x?EXP:INC).map(c=>`<option>${c}</option>`).join('');$('txSave').textContent=x?'Add Expense':'Add Income';$('txErr').textContent='';}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setType(b.dataset.t==='1')));
+setType(false);$('tdate').value=today();
+$('txForm').addEventListener('submit',ev=>{
+  ev.preventDefault();const err=$('txErr'),e=cur();err.textContent='';
+  if(!e)return err.textContent='Create an event first, then record transactions against it.';
+  const amt=num($('amt').value),desc=$('desc').value.trim(),date=$('tdate').value.trim(),cat=$('cat').value;
+  if(isNaN(amt))return err.textContent='Amount must be a number, for example 500.';
+  if(amt>0&&amt<0.01)return err.textContent='Amount must be at least RM 0.01.';
+  if(amt>MAX)return err.textContent=`Amount cannot be more than ${money2(MAX)}.`;
+  if(!realDate(date))return err.textContent='Date must be a real date in dd/mm/yyyy, for example 10/12/2026.';
+  if(desc.includes(','))return err.textContent='Description cannot contain commas (it breaks the data file).';
+  if(amt<=0)return err.textContent='Amount must be greater than zero.';
+  e.tx.push({type:isExp?'EXPENSE':'INCOME',cat,amt,desc,date});
+  $('amt').value='';$('desc').value='';save();render();
+});
+
+// create event dialog
+const open=m=>{$(m).classList.add('on');const f=$(m).querySelector('input,button');f&&f.focus();};
+const close=m=>$(m).classList.remove('on');
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>close(b.closest('.modal').id)));
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')document.querySelectorAll('.modal.on').forEach(m=>close(m.id));});
+$('openCreate').addEventListener('click',()=>{['eName','eBudget','eDate'].forEach(i=>$(i).value='');$('cErr').textContent='';open('createM');});
+$('createF').addEventListener('submit',ev=>{
+  ev.preventDefault();const err=$('cErr');err.textContent='';
+  const name=$('eName').value,budget=num($('eBudget').value),date=$('eDate').value.trim();
+  if(isNaN(budget))return err.textContent='Budget must be a number, for example 2000.';
+  if(budget>0&&budget<0.01)return err.textContent='Budget must be at least RM 0.01.';
+  if(budget>MAX)return err.textContent=`Budget cannot be more than ${money2(MAX)}.`;
+  if(!realDate(date))return err.textContent='Date must be a real date in dd/mm/yyyy, for example 20/12/2026.';
+  if(!name.trim())return err.textContent='Event name cannot be empty.';
+  if(name.includes(','))return err.textContent='Event name cannot contain commas.';
+  if(budget<=0)return err.textContent='Budget must be greater than zero.';
+  if(S.events.some(v=>v.name.toLowerCase()===name.trim().toLowerCase()&&v.date===date))return err.textContent='This event already exists.';
+  const id='E'+String(S.next++).padStart(3,'0');
+  S.events.push({id,name:name.trim(),budget,date,tx:[]});
+  close('createM');select(id);
+});
+
+// delete
+$('delBtn').addEventListener('click',()=>{
+  const e=cur();if(!e)return;
+  $('qMsg').textContent=`Delete "${e.name}" (${e.id}) and all its transactions? This cannot be undone.`;open('confirmM');
+});
+$('qYes').addEventListener('click',()=>{S.events=S.events.filter(v=>v.id!==S.sel);S.sel=S.events.length?S.events[0].id:null;close('confirmM');save();render();});
+$('reset').addEventListener('click',()=>{S=seed();save();go(page);});
+
+go('dashboard');
+}
+</script>
+</body>
+</html>
