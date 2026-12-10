@@ -1,7 +1,0 @@
-EVENT,E001,Leadership Camp,2000.0,20/12/2026
-INCOME,E001,Sponsorship,500.0,Company A,05/12/2026
-INCOME,E001,Ticket sales,300.0,Early bird,06/12/2026
-EXPENSE,E001,Food,600.0,Catering,10/12/2026
-EXPENSE,E001,Decoration,200.0,Banners,11/12/2026
-EXPENSE,E001,Venue,1500.0,Hall rental,12/12/2026
-EXPENSE,E001,Transport,1000.0,Bus,13/12/2026
