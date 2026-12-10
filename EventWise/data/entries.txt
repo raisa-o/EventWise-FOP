@@ -1,0 +1,6 @@
+INCOME|1|1|Sponsorship|Company A|500.0|05/12/2026
+INCOME|2|1|Ticket Sales|Early bird|300.0|06/12/2026
+EXPENSE|3|1|Food|Catering|600.0|10/12/2026
+EXPENSE|4|1|Decorations|Banners|200.0|11/12/2026
+EXPENSE|5|1|Venue|Hall rental|1500.0|12/12/2026
+EXPENSE|6|1|Transport|Bus|1000.0|13/12/2026
